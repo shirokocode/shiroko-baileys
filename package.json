@@ -1,7 +1,7 @@
 {
   "name": "shirokocode",
   "version": "1.5.20",
-  "description": "WhatsApp Web API — Ruby-Baileys by Kyuu. 100% Powered by @rexxhayanasi/elaina-baileys with integrated MessageBuilder, native flow, VoIP calling, and database auth stores.",
+  "description": "WhatsApp Web API — ShirokoCode Baileys. 100% Powered by @rexxhayanasi/elaina-baileys with integrated MessageBuilder, native flow, VoIP calling, and database auth stores.",
   "main": "src/index.js",
   "types": "src/index.d.ts",
   "type": "module",
@@ -55,6 +55,7 @@
     "baileys-mod",
     "elaina-baileys",
     "rubby-baileys",
+    "shirko-asistent",
     "bot",
     "interactive-messages",
     "js-whatsapp",
@@ -68,12 +69,13 @@
     "whatsapp-group",
     "whatsapp-web"
   ],
-  "author": "Kyuu <https://github.com/KyuuX444>",
+  "author": "RyuZen<https://github.com/shirokocode",
   "contributors": [
     "rexxhayanasi",
     "ValdazGT",
     "ITSLIAAA",
-    "Rajeh Taher/WhiskeySockets"
+    "Rajeh Taher/WhiskeySockets",
+    "RyuZen-Shirokovode"
   ],
   "license": "MIT",
   "dependencies": {
