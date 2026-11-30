@@ -3,7 +3,7 @@ import { proto } from '../../WAProto/index.js';
 import { makeLibSignalRepository } from '../Signal/libsignal.js';
 import { Browsers } from '../Utils/browser-utils.js';
 import logger from '../Utils/logger.js';
-const version = [2, 3000, 1051456098];
+const version = [2, 3000, 1056497149];
 export const UNAUTHORIZED_CODES = [401, 403, 419];
 export const BIZ_BOT_SUPPORT_PAYLOAD = '{"version":1,"is_ai_message":true,"should_upload_client_logs":false,"should_show_system_message":false,"ticket_id":"7004947587700716","citation_items":[],"ticket_locale":"us"}';
 export const DEFAULT_ORIGIN = 'https://web.whatsapp.com';
@@ -105,6 +105,7 @@ export const MEDIA_PATH_MAP = {
     document: '/mms/document',
     audio: '/mms/audio',
     sticker: '/mms/image',
+    'chat-wallpaper': '/mms/chat-wallpaper-image',
     'sticker-pack': '/mms/sticker-pack',
     'thumbnail-sticker-pack': '/mms/thumbnail-sticker-pack',
     'thumbnail-link': '/mms/image',

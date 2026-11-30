@@ -1,0 +1,34 @@
+# Dependency
+node_modules/
+
+# Folder tes (hapus/abaikan sebelum publish)
+tes/
+
+# Sesi login WhatsApp: jangan sampai ter-commit
+auth*/
+session*/
+sessions/
+*.creds.json
+creds.json
+auth_info*/
+
+# Rahasia dan konfigurasi lokal
+.env
+.env.*
+
+# Log dan sisa proses
+*.log
+npm-debug.log*
+.npm/
+
+# File sementara
+tmp/
+temp/
+*.tmp
+*.bak
+
+# Editor dan sistem
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

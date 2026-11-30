@@ -16,6 +16,8 @@ import { buildMergedTcTokenIndexWrite, isTcTokenExpired, resolveIssuanceJid, res
 import { areJidsSameUser, getBinaryNodeChild, getBinaryNodeChildren, getBizBinaryNode, isHostedLidUser, isHostedPnUser, isJidBot, isJidGroup, isJidMetaAI, isJidNewsletter, isLidUser, isPnUser, jidDecode, jidEncode, jidNormalizedUser, PSA_WID, S_WHATSAPP_NET } from '../WABinary/index.js';
 import { USyncQuery, USyncUser } from '../WAUSync/index.js';
 import { makeNewsletterSocket } from './newsletter.js';
+import { prepareAudioStickerMessage } from '../Utils/audio-sticker.js';
+import { getChatThemeExamples, isChatThemeExample, prepareChatThemeMessages } from '../Utils/chat-theme.js';
 export const buildMemberLabelMessage = (jid, memberLabel) => {
     if (!isJidGroup(jid)) {
         throw new Boom('a member label belongs to a group, so jid must be a group jid', { statusCode: 400, data: { jid } });
@@ -451,7 +453,7 @@ export const makeMessagesSocket = (config) => {
         }
         return { nodes, shouldIncludeDeviceIdentity };
     };
-    const relayMessage = async (jid, message, { messageId: msgId, participant, additionalAttributes, additionalNodes, useUserDevicesCache, useCachedGroupMetadata, addBizAttributes, statusJidList }) => {
+    const relayMessage = async (jid, message, { messageId: msgId, participant, additionalAttributes, additionalNodes, useUserDevicesCache, useCachedGroupMetadata, addBizAttributes, statusJidList, mediaType: forcedMediaType, messageType: forcedMessageType }) => {
         const meId = assertMeId(authState.creds);
         const meLid = authState.creds.me?.lid;
         const isRetryResend = Boolean(participant?.jid);
@@ -497,10 +499,11 @@ export const makeMessagesSocket = (config) => {
         await authState.keys.transaction(async () => {
 
             const innerMessage = normalizeMessageContent(message);
-            const mediaType = getMediaType(innerMessage);
+            const mediaType = forcedMediaType ?? getMediaType(innerMessage);
             if (mediaType) {
                 extraAttrs['mediatype'] = mediaType;
             }
+            const stanzaType = forcedMessageType ?? getMessageType(innerMessage);
             if (isNewsletter) {
                 const patched = patchMessageBeforeSending ? await patchMessageBeforeSending(message, []) : message;
                 const bytes = encodeNewsletterMessage(patched);
@@ -540,7 +543,7 @@ export const makeMessagesSocket = (config) => {
                     attrs: {
                         to: jid,
                         id: msgId,
-                        type: getMessageType(innerMessage),
+                        type: stanzaType,
                         ...(additionalAttributes || {})
                     },
                     content: binaryNodeContent
@@ -839,7 +842,7 @@ export const makeMessagesSocket = (config) => {
                 attrs: {
                     id: msgId,
                     to: destinationJid,
-                    type: getMessageType(innerMessage),
+                    type: stanzaType,
                     ...(additionalAttributes || {})
                 },
                 content: binaryNodeContent
@@ -1186,6 +1189,74 @@ export const makeMessagesSocket = (config) => {
         emit(child);
         return parent;
     };
+    const sendStAudioMessage = async (jid, content, options = {}) => {
+        const userJid = authState.creds.me.id;
+        const genOpts = {
+            logger,
+            userJid,
+            upload: waUploadToServer,
+            mediaCache: config.mediaCache,
+            options: config.options,
+            ...options,
+            jid
+        };
+        const message = await prepareAudioStickerMessage(content, genOpts);
+        const fullMsg = generateWAMessageFromContent(jid, message, {
+            ...genOpts,
+            messageId: generateMessageIDV2(userJid)
+        });
+        await relayMessage(jid, fullMsg.message, {
+            messageId: fullMsg.key.id,
+            useCachedGroupMetadata: options.useCachedGroupMetadata,
+            statusJidList: options.statusJidList,
+            additionalAttributes: options.additionalAttributes,
+            additionalNodes: options.additionalNodes
+        });
+        if (config.emitOwnEvents) {
+            process.nextTick(() => { messageMutex.mutex(() => upsertMessage(fullMsg, 'append')); });
+        }
+        return fullMsg;
+    };
+    const setThemeGroup = async (jid, content, options = {}) => {
+        if (!isJidGroup(jid)) {
+            throw new Boom('setThemeGroup only accepts a group jid', { statusCode: 400, data: { jid } });
+        }
+        if (isChatThemeExample(content)) {
+            return getChatThemeExamples();
+        }
+        const userJid = authState.creds.me.id;
+        const genOpts = {
+            logger,
+            userJid,
+            upload: waUploadToServer,
+            mediaCache: config.mediaCache,
+            options: config.options,
+            ...options,
+            jid
+        };
+        const messages = await prepareChatThemeMessages(content, genOpts);
+        let fullMsg;
+        for (const message of messages) {
+            const currentMsg = generateWAMessageFromContent(jid, message, {
+                ...genOpts,
+                messageId: generateMessageIDV2(userJid)
+            });
+            fullMsg = currentMsg;
+            await relayMessage(jid, currentMsg.message, {
+                messageId: currentMsg.key.id,
+                mediaType: 'chat_theme',
+                messageType: 'media',
+                useCachedGroupMetadata: options.useCachedGroupMetadata,
+                statusJidList: options.statusJidList,
+                additionalAttributes: options.additionalAttributes,
+                additionalNodes: options.additionalNodes
+            });
+            if (config.emitOwnEvents) {
+                process.nextTick(() => { messageMutex.mutex(() => upsertMessage(currentMsg, 'append')); });
+            }
+        }
+        return fullMsg;
+    };
     return {
         ...sock,
         userDevicesCache,
@@ -1195,6 +1266,10 @@ export const makeMessagesSocket = (config) => {
         relayMessage,
         sendHD,
         sendImgVid,
+        sendStAudioMessage,
+        setThemeGroup,
+        setThemGroup: setThemeGroup,
+        setTgemGroup: setThemeGroup,
         outboundResendCache,
         sendReceipt,
         sendReceipts,
